@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ricettario senza glutine</title>
+<title>Le ricette di Poppo</title>
 <meta name="claude:search" content="Un ricettario italiano di ricette senza glutine. Si cercano e filtrano i piatti, si cambiano le porzioni, si salvano i preferiti e si aggiungono ricette proprie. Stile da quaderno di cucina, verde e giallo mais.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Fredoka:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const all=()=>base.concat(mine);
 const scale=(t,f)=>t.replace(/^\d+([.,]\d+)?/,x=>(Math.round(parseFloat(x.replace(',','.'))*f*10)/10).toLocaleString('it-IT'));
 function list(){segna('elenco');prima=list;porz=0;
- app.innerHTML=`<h1>Ricettario senza glutine</h1>
+ app.innerHTML=`<h1>Le ricette di Poppo</h1>
  <p><small>Se cucini per una persona celiaca, controlla che i prodotti confezionati (brodo, lievito, cioccolato, farine, amidi) riportino “senza glutine” ed evita contaminazioni con utensili e piani.</small></p>
  <div class="row"><button id="vd">🥫 Dispensa</button><button id="vw">📅 Settimana</button><button id="vs">🛒 Spesa</button><button id="vb">💾 Backup</button></div>
  <input id="q" type="search" placeholder="Cerca un piatto o un ingrediente" aria-label="Cerca" value="${esc(q)}">
@@ -249,7 +249,7 @@ function rischio(t){const x=t.toLowerCase(),nota=m=>`<small style="display:block
 /* Navigazione */
 let prima=list,vista='';
 function segna(n){vista=n;try{if(!location.hash)history.replaceState(null,'','#'+n);else if(location.hash!=='#'+n)location.hash=n}catch(e){}}
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===vista)return;const v={dispensa,settimana,spesa,nuova:form,backup,raccolte:mostraRaccolte,assistente};if(h.startsWith('cucina-'))return cucina(h.slice(7));if(h.startsWith('ricetta-'))show(h.slice(8));else(v[h]||list)()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===vista)return;const v={home,dispensa,settimana,spesa,nuova:form,backup,raccolte:mostraRaccolte,assistente};if(h.startsWith('cucina-'))return cucina(h.slice(7));if(h.startsWith('ricetta-'))show(h.slice(8));else(v[h]||list)()});
 /* Dati */
 function pulisci(id){fav=fav.filter(x=>x!==id);save('fav',fav);delete foto[id];save('foto',foto);for(const k in piano)if(piano[k]===id)delete piano[k];save('piano',piano)}
 const dati=()=>JSON.stringify({app:'ricettario',versione:1,mie:mine,fav,foto,dispensa:disp,piano,persone,presi,crono,raccolte});
@@ -337,7 +337,34 @@ backup=function(){backupBase();app.insertAdjacentHTML('beforeend','<h2 style="ma
  const no='Sincronizzazione non riuscita. Apri l’app dentro Claude e riprova.';
  app.querySelector('#su').onclick=async()=>{try{const d=JSON.parse(dati());delete d.foto;await(await nuvola()).set({json:JSON.stringify(d)});avviso('Dati inviati.')}catch(e){avviso(no)}};
  app.querySelector('#giu').onclick=async e=>{const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Tocca ancora: sostituisce i dati qui';return}try{const s=await(await nuvola()).get();if(!s.exists){avviso('Non c’è ancora niente da ricevere.');return}const d=JSON.parse(s.data().json);d.foto=foto;if(ripristina(JSON.stringify(d)))avviso('Dati ricevuti.');list()}catch(x){avviso(no)}}};
-list();
+/* Home */
+const elencoRicette=list;
+list=function(){elencoRicette();app.querySelector('#vd').parentNode.remove();app.insertAdjacentHTML('afterbegin','<button id="hm">🏠 Home</button>');app.querySelector('#hm').onclick=home};
+function home(){segna('home');prima=home;
+ const riga=(id,e,n,c)=>`<button class="item" id="${id}"><span class="pic ${c}">${e}</span><b>${n}</b><small>${id.startsWith('c-')?all().filter(r=>id==='c-Tutte'||(id==='c-Preferite'?fav.includes(r.id):r.c===n)).length+' ricette':'Apri'}</small></button>`;
+ app.innerHTML=`<h1>Ricettario senza glutine</h1><h2>Ricette</h2><div class="grid">${riga('c-Tutte','📖','Tutte le ricette','Primi')}${riga('c-Antipasti','🥗','Antipasti','Antipasti')}${riga('c-Primi','🍝','Primi','Primi')}${riga('c-Secondi','🍗','Secondi','Secondi')}${riga('c-Dolci','🍰','Dolci','Dolci')}${riga('c-Preferite','⭐','Preferite','Primi')}</div><h2 style="margin-top:24px">La tua cucina</h2><div class="grid">${riga('vd','🥫','Dispensa','Antipasti')}${riga('vw','📅','Settimana','Primi')}${riga('vs','🛒','Spesa','Secondi')}${riga('vr','📚','Raccolte','Dolci')}${riga('va','✨','Assistente','Primi')}${riga('vb','💾','Backup','Antipasti')}</div>`;
+ ['Tutte','Antipasti','Primi','Secondi','Dolci','Preferite'].forEach(c=>app.querySelector('#c-'+c).onclick=()=>{cat=c;q='';list();scrollTo(0,0)});
+ const vai={vd:dispensa,vw:settimana,vs:spesa,vr:mostraRaccolte,va:assistente,vb:backup};for(const k in vai)app.querySelector('#'+k).onclick=()=>vai[k]();scrollTo(0,0)}
+const aCasa=f=>function(){f.apply(null,arguments);const b=app.querySelector('#back');if(b)b.onclick=home};
+dispensa=aCasa(dispensa);settimana=aCasa(settimana);spesa=aCasa(spesa);mostraRaccolte=aCasa(mostraRaccolte);assistente=aCasa(assistente);backup=aCasa(backup);
+/* Schermata stile telefono */
+const stile=document.createElement('style');stile.textContent=`main{padding-bottom:130px}#hm{display:none}[role=alert]{margin-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+.icone{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 10px;margin-top:24px}
+.ic,.dock button{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;border-radius:14px;padding:0;font-size:.85rem}
+.ic span{width:76px;height:76px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;box-shadow:0 6px 14px #0003}
+.dock{position:fixed;left:8px;right:8px;bottom:0;margin:0 auto 8px;max-width:620px;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 8px 24px #0004;z-index:12}
+.dock button{font-size:.72rem}.dock span{font-size:1.7rem;line-height:1.2;padding:2px 10px;border-radius:14px}.dock [aria-current] span{background:#ffc93c}`;document.head.append(stile);
+barra.style.marginBottom='calc(100px + env(safe-area-inset-bottom,0px))';
+const dock=document.createElement('nav');dock.className='dock';dock.setAttribute('aria-label','Sezioni');
+dock.innerHTML=[['home','🏠','Home'],['elenco','📖','Ricette'],['dispensa','🥫','Dispensa'],['settimana','📅','Settimana'],['spesa','🛒','Spesa']].map(([k,e,n])=>`<button data-d="${k}"><span>${e}</span>${n}</button>`).join('');document.body.append(dock);
+dock.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.d;if(k==='elenco'){cat='Tutte';q=''}({home,elenco:list,dispensa,settimana,spesa})[k]();scrollTo(0,0)});
+const segnaBase=segna;segna=function(n){segnaBase(n);const s=n.startsWith('ricetta-')||n.startsWith('cucina-')?'elenco':n;dock.querySelectorAll('button').forEach(b=>b.dataset.d===s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))};
+home=function(){segna('home');prima=home;
+ const ic=(id,e,n,bg)=>`<button class="ic" id="${id}"><span style="background:${bg}">${e}</span>${n}</button>`;
+ app.innerHTML=`<h1>Le ricette di Poppo</h1><div class="icone">${ic('c-Tutte','🍽️','Tutte','#7cc7ff')}${ic('c-Antipasti','🥗','Antipasti','#8fdc7a')}${ic('c-Primi','🍝','Primi','#ffc93c')}${ic('c-Secondi','🍗','Secondi','#ff8a75')}${ic('c-Dolci','🍰','Dolci','#d7a6ff')}${ic('c-Preferite','⭐','Preferite','#ffe27a')}${ic('vr','📚','Raccolte','#9fe0d3')}${ic('va','✨','Assistente','#b9c2ff')}${ic('vb','💾','Backup','#cfd8d0')}</div>`;
+ ['Tutte','Antipasti','Primi','Secondi','Dolci','Preferite'].forEach(c=>app.querySelector('#c-'+c).onclick=()=>{cat=c;q='';list();scrollTo(0,0)});
+ app.querySelector('#vr').onclick=()=>mostraRaccolte();app.querySelector('#va').onclick=()=>assistente();app.querySelector('#vb').onclick=()=>backup();scrollTo(0,0)};
+home();
 </script>
 <script>
 if(!window.claude){
@@ -345,7 +372,7 @@ if(!window.claude){
  const b0=backup;backup=function(){b0();const s=app.querySelector('#giu');if(s){const r=s.parentNode;r.previousElementSibling.remove();r.previousElementSibling.remove();r.remove()}
   app.querySelector('#esp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dati()],{type:'application/json'}));a.download='ricettario-backup.json';a.click()}};
  assistente=list;
- list();
+ home();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
